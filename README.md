@@ -23,9 +23,41 @@
 
 <br /><br />
 
-**[Live Demo](https://linknest-link-in-bio.vercel.app/)** · **[Overview](#overview)** · **[Features](#features)** · **[Screenshots](#screenshots)** · **[Architecture & State Flow](#architecture-and-state-flow)** · **[Database Schema & RLS](#database-schema-and-rls)** · **[Tech Stack](#tech-stack)** · **[Getting Started](#getting-started)** · **[Environment Variables](#environment-variables)**
+**[Live Demo](https://linknest-link-in-bio.vercel.app/)** · **[Overview](#overview)** · **[Problem and Solution](#problem-and-solution)** · **[Features](#features)** · **[Screenshots](#screenshots)** · **[Architecture & State Flow](#architecture-and-state-flow)** · **[Database Schema & RLS](#database-schema-and-rls)** · **[API Reference](#api-reference)** · **[Getting Started](#getting-started)** · **[Roadmap](#roadmap)**
 
 </div>
+
+---
+
+## Important Notice
+
+* **AI-Generated Copy and Search Grounding:** Link descriptions generated through `/api/generate-description` and trending items surfaced on the **Discover** tab use Google Gemini models (including Google Search grounding). Generated copy and search snippets should always be reviewed before publishing, since automated summaries can occasionally misstate details or reflect outdated page metadata.
+* **Demo Mode and Local Simulator Behavior:** The **Try Demo Account (Guest Mode)** button provides immediate access to a pre-seeded demonstration workspace (`@demo`) so reviewers can explore the dashboard without creating an account. When `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are omitted during local development, [`src/lib/supabase.ts`](./src/lib/supabase.ts) transparently switches to an in-browser simulator whose changes are not persisted to a remote Postgres database.
+* **Serverless vs. Express Feature Parity:** On Vercel, `vercel.json` routes `/api/og` and `/api/generate-description` to standalone serverless functions inside [`api/`](./api). Express-only routes in [`server.ts`](./server.ts)—specifically server-side HTML meta-tag injection for `/:username`, Satori OG rendering, and `/api/discover` with 12-hour in-memory caching—run in full when self-hosted with `npm run build && npm run start`.
+* **Secrets and Client Isolation:** `GEMINI_API_KEY` is read exclusively server-side and is never bundled into the browser JavaScript output. Only the intentionally public Supabase project URL and anonymous/publishable key are exposed via `VITE_*` variables, protected by Postgres Row Level Security (RLS) policies defined in [`supabase/schema.sql`](./supabase/schema.sql).
+
+---
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Problem and Solution](#problem-and-solution)
+3. [Features](#features)
+4. [Screenshots](#screenshots)
+5. [Architecture and State Flow](#architecture-and-state-flow)
+6. [Database Schema and RLS](#database-schema-and-rls)
+7. [Tech Stack](#tech-stack)
+8. [Project Structure](#project-structure)
+9. [Getting Started](#getting-started)
+10. [Environment Variables](#environment-variables)
+11. [API Reference](#api-reference)
+12. [Security and Privacy](#security-and-privacy)
+13. [Design Challenges and Solutions](#design-challenges-and-solutions)
+14. [Known Limitations](#known-limitations)
+15. [Roadmap](#roadmap)
+16. [Troubleshooting](#troubleshooting)
+17. [Contributing](#contributing)
+18. [License](#license)
 
 ---
 
@@ -36,6 +68,21 @@
 The project was **vibe-coded in [Google AI Studio](https://ai.studio) using Gemini** from a structured Product Requirements Document (PRD) that specified the route guards, Postgres schema, RLS policies, anonymous RPC counters, and dynamic social preview pipeline. Beyond core link management, LinkNest ships with an AI copywriting endpoint powered by Gemini structured JSON output (with a domain-aware heuristic fallback), a Google Search grounded **Discover** tab with prompt-injection sanitization and 12-hour server-side caching, a bot-aware broken-link checker, RFC-4180 CSV analytics export, a first-time setup wizard, and an in-browser local simulator so the entire UI stays explorable even without Supabase credentials configured.
 
 This repository sits alongside **[WishBox](https://github.com/viochris/wishbox-birthday-card)** and **[ForeverCard](https://github.com/viochris/forevercard-anniversary)** in a personal portfolio series exploring applied AI-assisted software engineering outside of my primary focus areas (Data Science, NLP, and GenAI/LLM agent systems). Unlike those stateless celebration cards, LinkNest demonstrates end-to-end persistence, authentication boundaries, serverless/Express deployment patterns, and database security design.
+
+---
+
+## Problem and Solution
+
+Standard link-in-bio services lock useful features—scheduling, custom themes, click analytics, dynamic social cards, and QR export—behind monthly subscriptions, while static GitHub-hosted clones require editing source code and redeploying every time a URL changes. LinkNest was designed to solve both sets of limitations in a single self-owned, Supabase-backed platform.
+
+| Problem | How LinkNest Solves It |
+|---|---|
+| **Static bio pages require code edits for every link change.** Adding, reordering, or pausing a single link normally forces a Git commit and full redeploy. | Authenticated owners manage everything from `/admin` with drag-and-drop reordering, featured toggles, three lifecycle states (`Live`, `Hidden`, `Archived`), and scheduled `start_date` / `end_date` visibility windows backed directly by Postgres. |
+| **Generic SPA links render blank previews on WhatsApp, Telegram, or X.** Social crawlers do not execute client-side JavaScript, so per-profile titles and images disappear. | [`server.ts`](./server.ts) injects profile-specific `<title>`, description, Open Graph, and Twitter Card meta tags straight into the HTML response, while `/api/og` generates dynamic `1200×630` preview cards with Satori or SVG fallback. |
+| **Writing punchy microcopy for every link is tedious.** Owners often paste bare URLs or inconsistent one-liners that reduce click-through rates. | One click inside `AddEditLinkModal.tsx` scrapes the destination page's Open Graph metadata and asks Gemini for structured JSON copy (primary description plus three tone variants), falling back seamlessly to domain-aware copy for GitHub, LinkedIn, Kaggle, X, Instagram, Medium, and YouTube. |
+| **Public click counters expose unsafe database write permissions.** Letting anonymous visitors run `UPDATE` directly on `profiles` or `links` invites tampering. | Anonymous view and click telemetry runs exclusively through two `SECURITY DEFINER` Postgres RPCs (`increment_view_count` and `increment_link_click`), keeping RLS policies locked tightly to authenticated owners while still logging granular rows in `link_clicks`. |
+| **Stale or bot-blocked URLs silently degrade profile quality.** Automated `HEAD` checks often falsely flag working sites that return `401`, `403`, or `429`. | The dashboard's broken-link checker retries with `GET` when needed and distinguishes genuinely dead URLs (`404`, `410`, `5xx`) from bot-restricted pages so owners get accurate feedback. |
+| **Full-stack repos are hard for reviewers to evaluate without credentials.** Requiring every visitor to provision Supabase and Gemini keys creates immediate friction. | **Try Demo Account (Guest Mode)** opens a pre-seeded `@demo` workspace immediately, and missing Supabase environment variables automatically activate the in-browser local simulator seeded with `@silvio` and `@demo`. |
 
 ---
 
@@ -336,6 +383,130 @@ APP_URL="https://your-deployed-domain.com"
 * **`VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`:** Connect the client (and `server.ts` metadata lookup) to Supabase. When omitted, `src/lib/supabase.ts` falls back automatically to the in-browser local simulator.
 * **`GEMINI_API_KEY`:** Read strictly server-side (never bundled into client JS). Enables live AI copywriting on `/api/generate-description` and Google Search grounding on `/api/discover`.
 * **`APP_URL`:** Optional origin used to build canonical links and absolute `og:image` URLs. When omitted, `server.ts` derives the origin dynamically from `x-forwarded-proto` / `x-forwarded-host` headers.
+
+---
+
+## API Reference
+
+LinkNest exposes four HTTP endpoints across [`server.ts`](./server.ts) (Express / standalone Node.js) and [`api/`](./api) (Vercel serverless functions).
+
+### `GET /api/health`
+
+Lightweight readiness endpoint exposed by `server.ts` for uptime verification and deployment smoke checks without querying Supabase or Gemini.
+
+```json
+{ "status": "ok" }
+```
+
+### `POST /api/generate-description`
+
+Implemented in both [`api/generate-description.ts`](./api/generate-description.ts) (Vercel) and `server.ts` (Express). Accepts a link's `title` and `url`, scrapes destination Open Graph/meta tags, and requests structured JSON copy from Gemini when `GEMINI_API_KEY` is present. When the key is omitted or the upstream call fails, a domain-aware heuristic generator produces tailored copy so the dashboard never surfaces a hard error.
+
+**Response shape**
+
+```json
+{
+  "description": "Explore open-source repositories, developer tools, and code architecture.",
+  "alternatives": [
+    { "tone": "Punchy & Direct", "text": "Production-ready source code repositories and developer tools." },
+    { "tone": "Value-Driven", "text": "Inspect active code contributions and open-source software libraries." },
+    { "tone": "Engaging & Modern", "text": "Explore open-source repositories, developer tools, and code architecture." }
+  ],
+  "suggestedIcon": "github",
+  "suggestedCategory": "Projects"
+}
+```
+
+### `GET /api/discover`
+
+Implemented in [`server.ts`](./server.ts). Reads query parameters `username` (default `'silvio'`) and optional `refresh=true|1`. Looks up the profile, respects `show_discover_tab === false`, checks a 12-hour in-memory cache (`DISCOVER_CACHE_TTL_MS`), coalesces concurrent in-flight requests per username (`discoverInFlight`), extracts sanitized keywords from the owner's bio, and queries Gemini with Google Search grounding. If search returns zero items or no API key is configured, it returns a curated fallback list of developer resources.
+
+### `GET /api/og`
+
+Implemented in [`api/og.ts`](./api/og.ts) (SVG `1200×630` response on Vercel) and `server.ts` (Satori rendering with SVG fallback in Express). Reads `username`, `name`, `bio`, `accent`, `links`, and optional `avatar` query parameters to generate a branded, XML-escaped social preview card showing the owner's display name, handle, bio excerpt, verified badge, and active link count.
+
+---
+
+## Security and Privacy
+
+| Security Area | Implementation Details |
+|---|---|
+| **Row Level Security (RLS)** | Every table (`profiles`, `links`, `social_icons`, `link_clicks`) enables Postgres RLS in [`supabase/schema.sql`](./supabase/schema.sql). Anonymous visitors can only read profiles, social icons, and active links inside `[start_date, end_date]`; mutations strictly require `auth.uid()` ownership. |
+| **Tamper-Resistant RPC Telemetry** | Anonymous visitors never hold `UPDATE` privileges on `profiles` or `links`, nor `INSERT` rights on `link_clicks`. Counters and click-event logs update exclusively inside `SECURITY DEFINER` PL/pgSQL functions (`increment_view_count` and `increment_link_click`). |
+| **Server-Side API Key Isolation** | `GEMINI_API_KEY` is read solely inside server/serverless code (`server.ts` and `api/generate-description.ts`) and never enters Vite's `VITE_*` client bundle. |
+| **Prompt-Injection Sanitization** | Before `/api/discover` passes bio keywords to Gemini Google Search grounding, `extractSanitizedBioKeywords()` strips URLs, email addresses, emoji, and known prompt-injection trigger words and caps query length. |
+| **XML/HTML Escaping on OG Cards** | Dynamic meta-tag injection in `server.ts` and SVG generation in `api/og.ts` escape `&`, `<`, `>`, `"`, and `'` on all user-supplied fields (`name`, `bio`, `username`) to prevent markup or XSS injection. |
+| **Safe Storage Upload Policy** | The `avatars` Supabase Storage bucket grants public `SELECT` access for displaying profile photos while restricting `INSERT` operations to authenticated users (`auth.role() = 'authenticated'`). |
+
+---
+
+## Design Challenges and Solutions
+
+| # | Engineering Challenge | Implemented Solution |
+|---|---|---|
+| 1 | **Deleting or reordering links without index-mismatch bugs** | Every CRUD and reorder action in `ManageLinksTab.tsx` targets database rows strictly by Postgres UUID `id`, confirms deletion inline, and re-fetches authoritative state from Supabase if any write errors. |
+| 2 | **Enabling anonymous analytics without weakening RLS** | Wrapped view/click increments and `link_clicks` event logging inside two `SECURITY DEFINER` Postgres functions so public visitors never receive direct table write privileges. |
+| 3 | **Rich social link previews on a React SPA** | Intercepted `/:username` in `server.ts` to inject dynamic `<title>`, Open Graph, and Twitter Card meta tags directly into server HTML, paired with `/api/og` generating `1200×630` preview cards. |
+| 4 | **Preventing duplicate Gemini Search calls on Discover** | Added a 12-hour per-profile cache (`discoverCache`) plus in-flight promise coalescing (`discoverInFlight`) so concurrent visitors trigger at most one upstream grounding search. |
+| 5 | **Avoiding false positives in broken-link checks** | Implemented `HEAD` with `GET` fallback and explicitly separated genuinely dead responses (`404`, `410`, `5xx`) from bot-protected sites (`401`, `403`, `429`). |
+| 6 | **Graceful UX when API keys or Supabase env vars are missing** | Added domain-aware heuristic copywriting fallbacks in `api/generate-description.ts`, curated Discover fallbacks in `server.ts`, and an in-browser local simulator inside `src/lib/supabase.ts`. |
+| 7 | **Spreadsheet-safe analytics exports** | Built a custom RFC-4180 compliant CSV exporter with a UTF-8 BOM in `src/lib/csvExport.ts`, accessible from both the top and bottom of `AnalyticsTab.tsx`. |
+
+---
+
+## Known Limitations
+
+* **Express-only `/api/discover` and SSR meta injection on Vercel:** While `vercel.json` routes `/api/og` and `/api/generate-description` to standalone files in [`api/`](./api), there is currently no `api/discover.ts` serverless wrapper. Full Discover endpoint execution, Satori rendering, and server-side HTML meta rewriting run when self-hosted via `server.ts`.
+* **In-memory Discover cache resets on restart:** `discoverCache` and `discoverInFlight` live in Node.js process memory rather than Redis or Postgres, so cached entries clear on redeployment or restart.
+* **Client-side simulator is ephemeral:** When running without Supabase credentials, the fallback simulator keeps data in browser state for exploration rather than a shared remote database.
+* **Single-level password gate:** Optional profile password protection is designed for lightweight casual sharing rather than enterprise-grade confidential access control.
+* **No automated test suite yet:** Verification currently relies on strict TypeScript compilation (`npm run lint`), production build checks (`npm run build`), and manual testing across public and admin flows.
+
+---
+
+## Roadmap
+
+### Completed
+
+- [x] Supabase Postgres schema, Row Level Security policies, `avatars` Storage bucket, and `SECURITY DEFINER` RPC analytics functions
+- [x] Public profile page (`/:username`) with custom themes, featured links, date scheduling, QR download, and optional password gate
+- [x] Protected admin dashboard (`/admin`) with ID-safe CRUD, drag-and-drop reorder, `Live`/`Hidden`/`Archived` states, setup wizard, and live phone preview
+- [x] AI link copywriting with structured JSON output + domain-aware heuristic fallback
+- [x] Google Search grounded **Discover** tab with bio sanitization, 12-hour caching, and request coalescing
+- [x] Dynamic `1200×630` Open Graph previews (`/api/og`), bot-aware broken-link checker, and RFC-4180 CSV analytics export
+- [x] One-click guest demo mode and zero-config in-browser local simulator
+
+### Planned
+
+- [ ] **Serverless `/api/discover` wrapper (`api/discover.ts`):** Bring live Discover endpoint parity directly onto Vercel serverless deployments alongside `api/og.ts` and `api/generate-description.ts`.
+- [ ] **Shared Persistent Cache:** Move Discover caching from in-memory `Map` storage to Redis or a Supabase table so cached results survive restarts and scale across instances.
+- [ ] **Automated Unit & E2E Tests:** Cover URL validation, heuristic copy fallback, CSV escaping, RLS policy boundaries, and admin drag-and-drop link management.
+- [ ] **Time-Range Filtering on Analytics:** Add quick `7d`, `30d`, and `All Time` selectors directly above `ClickAnalyticsChart.tsx`.
+- [ ] **Custom Domains & Verification:** Support attaching custom apex/subdomain hostnames to individual creator profiles.
+
+---
+
+## Troubleshooting
+
+| Issue | Likely Cause & Fix |
+|---|---|
+| App shows sample `@silvio` / `@demo` data instead of your Postgres rows | `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` is missing or malformed in `.env.local` (or Vercel Environment Variables). Verify both values start with `https://` / valid key format and rebuild. |
+| AI description returns generic platform copy instead of Gemini output | `GEMINI_API_KEY` is not set server-side or the upstream call hit quota. The endpoint intentionally falls back to domain-aware heuristic copy so the UI never crashes. |
+| Clicking a link does not increment analytics in Supabase | Ensure [`supabase/schema.sql`](./supabase/schema.sql) has been executed completely in the Supabase SQL Editor so `link_clicks` and the `increment_link_click` RPC function exist. |
+| Avatar upload fails for logged-in owner | Confirm the `avatars` storage bucket and its `INSERT` policy from section 7 of `supabase/schema.sql` were created inside your Supabase project. |
+| `npm start` fails after cloning | Run `npm run build` first so Vite compiles the client bundle and `esbuild` outputs `dist/server.cjs`. |
+
+---
+
+## Contributing
+
+Contributions, bug reports, and documentation improvements are welcome:
+
+1. Fork the repository and create a branch (`git checkout -b feature/your-feature`).
+2. Run `npm run lint && npm run build` to confirm TypeScript types and both client/server bundles succeed cleanly.
+3. Commit with a clear message describing *what* changed and *why*, then open a pull request.
+
+Report bugs or suggest features in the [issue tracker](https://github.com/viochris/linknest-link-in-bio/issues).
 
 ---
 
