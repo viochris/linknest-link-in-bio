@@ -1,13 +1,29 @@
 <div align="center">
 
-# 🔗 LinkNest, Personal Link-in-Bio Platform
+# 🔗 LinkNest — Full-Stack Link-in-Bio Platform
 
-**A customizable link-in-bio platform with a public profile page and a Supabase-backed admin dashboard, complete with AI-generated copy, a live Discover feed, and real analytics.**
+**A customizable, Supabase-backed link-in-bio platform featuring a public profile page, an authenticated admin dashboard with drag-and-drop link management, AI-generated link copywriting, a Google Search powered Discover tab, dynamic Open Graph previews, and real time-series click analytics.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-linknest--link--in--bio.vercel.app-6366f1?style=for-the-badge)](https://linknest-link-in-bio.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-linknest--link--in--bio.vercel.app-6366f1?style=for-the-badge&logo=vercel&logoColor=white)](https://linknest-link-in-bio.vercel.app/)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-viochris%2Flinknest--link--in--bio-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/viochris/linknest-link-in-bio)
+[![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Gemini API](https://img.shields.io/badge/Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Vibe Coded](https://img.shields.io/badge/Vibe%20Coded-Google%20AI%20Studio%20%2B%20Gemini-4285F4?style=for-the-badge)](https://ai.studio)
 
-**[Features](#features)** · **[Tech Stack](#tech-stack)** · **[Getting Started](#getting-started)** · **[Project Structure](#project-structure)** · **[How It Works](#how-it-works)** · **[Environment Variables](#environment-variables)**
+<br />
+
+<img src="img/01-landing-desktop.png" alt="LinkNest landing page showing hero copy, live mobile profile preview mockup, and navigation controls" width="860" />
+
+<br />
+
+<sub>Landing page viewport (<code>2400×1500</code> Retina HD): value proposition, live mobile profile mockup, quick links to Silvio's public page, and authentication entry points.</sub>
+
+<br /><br />
+
+**[Live Demo](https://linknest-link-in-bio.vercel.app/)** · **[Overview](#overview)** · **[Features](#features)** · **[Screenshots](#screenshots)** · **[Architecture & State Flow](#architecture-and-state-flow)** · **[Database Schema & RLS](#database-schema-and-rls)** · **[Tech Stack](#tech-stack)** · **[Getting Started](#getting-started)** · **[Environment Variables](#environment-variables)**
 
 </div>
 
@@ -15,79 +31,267 @@
 
 ## Overview
 
-**LinkNest** is a self-owned alternative to link-in-bio tools like Linktree, built with a real Postgres backend (Supabase) rather than hardcoded, static content. It has two distinct surfaces, a public profile page anyone can visit without logging in, and an authenticated admin dashboard where the owner manages every aspect of that page, links, theme, analytics, and more.
+**LinkNest** is a self-owned alternative to commercial link-in-bio platforms like Linktree, engineered as a real full-stack application with persistent Postgres storage, user authentication, and database-enforced Row Level Security (RLS) via **Supabase**. Instead of relying on hardcoded static JSON arrays, LinkNest separates the experience into two clearly bounded surfaces: an open, fast-loading **public profile page (`/:username`)** that anyone can browse, share, and scan without logging in, and a protected **admin dashboard (`/admin`)** where the owner manages links, schedules, theme customization, QR standees, password protection, and event-level analytics.
 
-The project was **vibe-coded in [Google AI Studio](https://ai.studio) using Gemini**, starting from a written Product Requirements Document that defined the public page and dashboard flow, the Supabase schema, and the Row Level Security rules. Beyond the core link-in-bio functionality, the app also includes a Google Search powered Discover tab, AI-generated link copywriting, a broken-link checker, password-protected profiles, CSV analytics export, and a first-time setup wizard for new accounts.
+The project was **vibe-coded in [Google AI Studio](https://ai.studio) using Gemini** from a structured Product Requirements Document (PRD) that specified the route guards, Postgres schema, RLS policies, anonymous RPC counters, and dynamic social preview pipeline. Beyond core link management, LinkNest ships with an AI copywriting endpoint powered by Gemini structured JSON output (with a domain-aware heuristic fallback), a Google Search grounded **Discover** tab with prompt-injection sanitization and 12-hour server-side caching, a bot-aware broken-link checker, RFC-4180 CSV analytics export, a first-time setup wizard, and an in-browser local simulator so the entire UI stays explorable even without Supabase credentials configured.
 
-It is part of a broader personal portfolio series (alongside **[WishBox](https://github.com/viochris/wishbox-birthday-card)** and **[ForeverCard](https://github.com/viochris/forevercard-anniversary)**) demonstrating applied "vibe coding" ability outside of my primary technical focus areas (Data Science, NLP, and GenAI/LLM agent engineering). Unlike those two, LinkNest is a genuine full-stack application with a real backend, authentication, and Row Level Security, rather than a stateless front-end-only experience.
-
-**Live demo, [linknest-link-in-bio.vercel.app](https://linknest-link-in-bio.vercel.app/)**
+This repository sits alongside **[WishBox](https://github.com/viochris/wishbox-birthday-card)** and **[ForeverCard](https://github.com/viochris/forevercard-anniversary)** in a personal portfolio series exploring applied AI-assisted software engineering outside of my primary focus areas (Data Science, NLP, and GenAI/LLM agent systems). Unlike those stateless celebration cards, LinkNest demonstrates end-to-end persistence, authentication boundaries, serverless/Express deployment patterns, and database security design.
 
 ---
 
 ## Features
 
 ### Public Profile Page (`/:username`)
-- Displays the owner's avatar, display name, bio, social icons, and an ordered list of active links, all styled according to a fully customizable theme (background, button style, colors, font).
-- A featured link is visually highlighted, and links can be scheduled to only appear within a specific start and end date window.
-- **Discover tab**, an optional tab powered by Gemini's Google Search grounding tool, surfacing trending articles and resources related to the owner's bio. Bio text is sanitized before use (URLs, emails, emoji, and prompt-injection trigger words stripped) and capped to a short query, results are cached server-side for 12 hours per profile with request coalescing to avoid duplicate searches, concurrent requests are rate-limited, a curated fallback list of resources is shown if the search returns nothing, and the owner can disable the tab entirely from the dashboard.
-- **Optional password protection**, the owner can lock their public page behind a password, showing a gate screen to visitors until the correct password is entered.
-- **Dynamic Open Graph previews**, unlike a typical single-page app where social previews only work client-side, LinkNest injects real, per-profile meta tags (title, description, `og:image`, Twitter Card tags) directly into the server-rendered HTML before it reaches the browser, so sharing a profile link on WhatsApp, Telegram, or X shows an accurate, branded preview card. The preview image itself is generated on the fly with Satori (with a hand-written SVG fallback if font loading fails), showing the owner's avatar initial, name, bio, and active link count.
-- A shareable QR code can be generated and downloaded directly from the public page.
+
+* **Fully Themeable Bio Hub:** Renders the owner's avatar, display name, `@username`, bio, social icon strip, and ordered active links using the owner's saved JSONB theme configuration (background preset, button geometry, accent color, surface colors, and typography). Featured links receive subtle emphasis glow styling, while scheduled links appear automatically only inside their configured `start_date` and `end_date` window.
+* **Google Search Powered Discover Tab:** An optional second tab powered by Gemini's Google Search grounding tool surfaces trending articles and resources related to the owner's bio. Before querying, bio text is stripped of URLs, emails, emoji, and prompt-injection trigger words and trimmed into a concise search query. Results are cached server-side for 12 hours per profile with request coalescing to avoid duplicate upstream searches, concurrent requests are rate-limited, and a curated fallback list keeps the tab useful whenever no Gemini key is set or search returns nothing.
+* **Optional Password Protection Gate:** Profile owners can lock their public page behind a password directly from the dashboard settings, displaying a dedicated `PasswordGate` screen to visitors until the correct secret is entered.
+* **Dynamic Open Graph & Social Previews:** Unlike client-only SPAs whose social cards appear blank on WhatsApp, Telegram, or X, `server.ts` intercepts `/:username` requests, queries Supabase server-side, and injects accurate `<title>`, description, `og:image`, and Twitter Card meta tags directly into the HTML response. Dynamic preview images (`1200×630`) are served from `/api/og` using **Satori** (with SVG fallback in Express) and an SVG serverless handler in [`api/og.ts`](./api/og.ts) on Vercel.
+* **Public Sharing & QR Download:** Visitors can copy the profile link, open the share modal, or generate and download a crisp QR code directly from the public page header.
 
 ### Admin Dashboard (`/admin`, behind Supabase Auth)
-- **Manage Links tab**, add, edit, delete, and drag-and-drop reorder links, toggle featured status, and schedule a link's visibility window. Every operation identifies links strictly by their database `id` (never by array position), includes a confirmation step before deleting, and falls back to re-fetching the authoritative state from Supabase if anything goes wrong, so a failed operation can never silently corrupt the list.
-- **Three link states, Live, Hidden, and Archived.** Every link sits in one of three states, and the dashboard lets the owner filter and count links by each one.
-  - **Live** means the link is active and currently visible to visitors on the public profile page (subject to its scheduled start and end dates, if any are set).
-  - **Hidden** means the link is temporarily not shown on the public page, but it has not been set aside for long-term storage. This is the right choice when the owner simply does not want a link visible right now but expects to turn it back on again soon.
-  - **Archived** means the link is not shown on the public page either, and technically behaves the same as Hidden in that respect, but it carries a different intent. Archiving is meant for a link the owner no longer actively uses but does not want to delete, for example an old project or a past campaign kept purely for record-keeping. In short, if a link is only being paused for now, Hidden is the appropriate state, if a link is done being used but worth keeping around for reference, Archived is the appropriate state, and if a link is no longer needed at all, deleting it outright is the appropriate action rather than leaving it archived indefinitely.
-- **AI-generated link descriptions**, while adding or editing a link, a button calls a server-side Gemini endpoint that scrapes the destination URL's own metadata and generates a punchy, on-brand description plus three toned alternatives (Punchy & Direct, Value-Driven, Engaging & Modern). If no Gemini API key is configured, or the call fails, a domain-aware heuristic generator (GitHub, LinkedIn, Kaggle, X, Instagram, Medium, YouTube, and more each get tailored fallback copy) produces a still-useful result instead of an error.
-- **Broken-link checker**, a link's destination can be checked for reachability (HEAD request with a GET fallback), distinguishing a genuinely broken link (404, 410, 5xx) from one that is simply blocking automated requests (401, 403, 429), so the owner isn't misled into thinking a working but bot-restricted link is dead.
-- **Appearance tab**, customize background, button style, accent color, and font, with a live phone-sized preview of the public page updating as changes are made.
-- **Analytics tab**, total profile views, total link clicks, most-clicked link, and a per-link click chart (built with Recharts, using a fully responsive container) sourced from an actual `link_clicks` event log table, not just a running counter, allowing time-series breakdowns. Analytics data can be exported to a CSV file for use in Excel, Google Sheets, or other reporting tools. This "Export Analytics" action is available from two separate buttons on the tab, one positioned near the top of the page and another near the bottom. Both buttons trigger the exact same export and produce an identical CSV file, they exist purely as a convenience so the owner can download the report without needing to scroll back up or down to find the button, whichever one is closer at hand works equally well.
-- **QR Code tab**, generate and customize a QR code for the profile's public URL.
-- **"Your Public Page" panel**, a prominent section at the top of the dashboard showing the owner's full public URL in a copyable field, with quick access to sharing and the QR code, so the dashboard itself is the natural place to grab the link to share, rather than the owner needing to already know their own URL.
-- **First-time setup wizard**, new accounts are guided through choosing a display name, bio, and an avatar (including a small set of preset avatar images) before landing on the main dashboard.
 
-### Authentication and Routing
-- The root URL (`/`) shows a full marketing-style landing page (feature highlights, FAQ, and sign-in/sign-up entry points) to a logged-out visitor, and redirects straight to `/admin` for an already-authenticated owner.
-- `/admin` is fully protected, redirecting to `/admin/login` if there is no active session, and the reverse holds for the login page itself.
-- A one-click "Try Demo Account" option logs into a pre-seeded demo profile with sample links and analytics, useful for evaluating the dashboard without creating a real account.
-- If Supabase is not configured at all (no environment variables set), the app transparently falls back to an in-browser local data simulator seeded with sample profiles, so the UI remains fully explorable even without a backend connection.
+* **ID-Safe Link Management (`ManageLinksTab.tsx`):** Create, edit, delete, toggle featured status, schedule visibility windows, and reorder links using drag-and-drop or directional arrow buttons. Every mutation targets the row strictly by its Postgres UUID `id` (never by array index), prompts for inline confirmation before deleting, and re-fetches authoritative state from Supabase if any write fails so the UI cannot silently diverge from the database.
+* **Three Distinct Link Lifecycle States:** Every link belongs to one of three filterable states shown with live counts:
+  * **Live:** Active and visible on the public profile page (provided today falls within its optional `start_date` / `end_date` window).
+  * **Hidden:** Temporarily paused and hidden from visitors while intended to be re-enabled soon—for example a seasonal campaign or link currently under revision.
+  * **Archived:** Also hidden from the public page, but reserved for completed projects or legacy campaigns kept purely for historical record-keeping rather than outright deletion.
+* **AI-Generated Link Descriptions (`AddEditLinkModal.tsx`):** While adding or editing a link, one click sends the title and URL to `/api/generate-description`, which scrapes the destination's Open Graph/meta tags and asks Gemini for a concise primary description plus three tone variants (*Punchy & Direct*, *Value-Driven*, *Engaging & Modern*) using structured JSON output. When `GEMINI_API_KEY` is missing or the request fails, a domain-aware heuristic generator supplies tailored copy for GitHub, LinkedIn, Kaggle, X, Instagram, Medium, YouTube, and portfolio sites so the button always returns a helpful suggestion.
+* **Bot-Aware Broken-Link Checker:** Checks destination URLs using a `HEAD` request with a `GET` fallback and distinguishes genuinely dead links (`404`, `410`, `5xx`) from sites that simply restrict automated crawlers (`401`, `403`, `429`), preventing false-positive warnings on valid social or documentation links.
+* **Appearance & Live Phone Preview (`ProfileThemeTab.tsx`):** Adjust background presets, button rounding, accent colors, fonts, Discover tab visibility, and password protection while inspecting instant changes inside a docked `PhonePreview` frame.
+* **Event-Level Analytics & CSV Export (`AnalyticsTab.tsx`):** Displays total profile views, total link clicks, top-performing link, and a responsive Recharts breakdown backed by the `link_clicks` event log table rather than a single opaque integer counter. Both top and bottom **Export Analytics** buttons generate an identical RFC-4180 CSV file with a UTF-8 BOM for clean opening in Excel or Google Sheets.
+* **QR Code Studio & Onboarding Wizard:** Generates downloadable QR codes and printable standee layouts (`QrCodeTab.tsx`), exposes a prominent **"Your Public Page"** copy/share bar at the top of the dashboard, and guides newly registered accounts through picking a display name, bio, and avatar via `SetupWizardModal.tsx`.
+
+### Authentication, Demo Mode & Resilient Fallback
+
+* **Session-Synced Route Guards (`src/App.tsx`):** The root route (`/`) shows the marketing `LandingPage` to logged-out visitors and redirects authenticated owners straight to `/admin`. Conversely, `/admin` and `/dashboard` redirect unauthenticated visitors to `/admin/login`.
+* **One-Click Guest Demo Mode:** Clicking **Try Demo Account (Guest Mode)** on `/admin/login` signs into a pre-seeded demo workspace with sample links and click metrics so reviewers can test every dashboard tab immediately without registering.
+* **Zero-Config Local Simulator:** When `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` are absent, [`src/lib/supabase.ts`](./src/lib/supabase.ts) transparently switches to an in-browser simulator seeded with `@silvio` and `@demo` profiles so local exploration works without provisioning external services.
+
+---
+
+## Screenshots
+
+### Public Profile & Admin Authentication
+
+| Public Profile (`/@silvio`) | Admin Sign In (`/admin/login`) |
+|:---:|:---:|
+| ![LinkNest public profile page for Silvio showing avatar, bio, social icons, Links/Discover tabs, and featured link](img/02-public-profile.png) | ![LinkNest Admin Sign In page with Log In/Create Account toggle and Try Demo Account button](img/03-admin-login.png) |
+| Publicly accessible bio hub featuring avatar ring, social icon strip, `Links` / `Discover` tab switcher, featured link glow, and quick QR/share triggers. | Supabase Auth entry screen supporting email/password login, account registration, password reset, and one-click guest demo access. |
+
+### Admin Dashboard & Mobile Profile
+
+| Admin Dashboard (`/admin` — Demo Mode) | Mobile Profile (`390×844`) |
+|:---:|:---:|
+| ![LinkNest Admin Dashboard showing Your Public Page bar, live stats, Supabase RLS badge, filter pills, and link cards](img/04-demo-dashboard.png) | <img src="img/05-mobile-profile.png" alt="LinkNest responsive mobile public profile layout" width="240" /> |
+| Authenticated management view with shareable URL bar, live link/click counters, `Links` / `Profile & Theme` / `Analytics` / `QR Code` tabs, and `Live` / `Hidden` / `Archived` filters. | Responsive mobile profile layout preserving quick actions, social icons, `Links` / `Discover` tabs, and full-width touch-friendly link cards. |
+
+---
+
+## Architecture and State Flow
+
+### System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser (Client)"]
+        SPA["React 19 SPA<br/>(React Router v7 + Tailwind v4)"]
+        SIM["Local Simulator Fallback<br/>(when Supabase env unset)"]
+        SPA -.->|"No env vars"| SIM
+    end
+
+    subgraph Backend["Express Server / Vercel Serverless"]
+        SSR["server.ts<br/>SSR Meta Injection & /api/discover"]
+        API_DESC["/api/generate-description<br/>Metadata Scrape + Fallback"]
+        API_OG["/api/og<br/>Satori / SVG 1200×630"]
+    end
+
+    subgraph External["Cloud Services"]
+        SUPA[("Supabase<br/>Postgres + RLS + Auth + Storage")]
+        GEM["Google Gemini API<br/>(JSON Schema + Search Grounding)"]
+    end
+
+    SPA -->|"Auth, CRUD, RPC Counters"| SUPA
+    SPA -->|"POST /api/generate-description"| API_DESC
+    SPA -->|"GET /api/discover"| SSR
+    SPA -->|"GET /api/og"| API_OG
+    SSR -->|"Server Profile Query"| SUPA
+    SSR -->|"Google Search Grounding"| GEM
+    API_DESC -->|"Structured Copy"| GEM
+```
+
+Notice the dual deployment pattern: `vercel.json` routes `/api/(.*)` directly to the serverless files inside [`api/`](./api) (`api/og.ts` and `api/generate-description.ts`) and serves the Vite SPA for all page routes, while running [`server.ts`](./server.ts) locally or on a Node.js host activates full Express SSR meta-tag injection, Satori OG rendering, and `/api/discover` caching with request coalescing.
+
+### Component & Route State Flow
+
+```mermaid
+flowchart TB
+    App["App.tsx<br/>currentUser · authLoading<br/>Supabase Auth Listener"]
+    Landing["LandingPage.tsx<br/>Route: / (Logged Out)"]
+    Login["AdminLoginPage.tsx<br/>Route: /admin/login"]
+    AdminRoute["AdminDashboardRoute.tsx<br/>Route: /admin (Protected)"]
+    PublicRoute["PublicProfileRoute.tsx<br/>Route: /:username"]
+    Dashboard["AdminDashboard.tsx<br/>Your Public Page · Tab Shell"]
+    LinksTab["ManageLinksTab.tsx<br/>CRUD · DnD · Broken-Link Check"]
+    LinkModal["AddEditLinkModal.tsx<br/>AI Copywriting Trigger"]
+    ThemeTab["ProfileThemeTab.tsx<br/>Theme · Discover · Password"]
+    AnalyticsTab["AnalyticsTab.tsx<br/>Recharts + RFC-4180 CSV"]
+    QrTab["QrCodeTab.tsx<br/>QR & Printable Standee"]
+    Wizard["SetupWizardModal.tsx<br/>First-Time Onboarding"]
+    PubPage["PublicProfilePage.tsx<br/>Theme, Bio, Links & QR"]
+    Discover["DiscoverTab.tsx<br/>Sanitized AI Search Feed"]
+    Gate["PasswordGate.tsx<br/>Locked Profile Guard"]
+    SupaLib["src/lib/supabase.ts<br/>Client + Local Simulator"]
+
+    App --> Landing
+    App --> Login
+    App --> AdminRoute
+    App --> PublicRoute
+    App --> SupaLib
+
+    Login -->|"onLoginSuccess"| App
+    AdminRoute -->|"onLogoutSuccess"| App
+    AdminRoute --> Dashboard
+    Dashboard --> LinksTab
+    Dashboard --> ThemeTab
+    Dashboard --> AnalyticsTab
+    Dashboard --> QrTab
+    Dashboard --> Wizard
+    LinksTab --> LinkModal
+
+    PublicRoute --> PubPage
+    PubPage --> Discover
+    PubPage --> Gate
+```
+
+### Public Profile, Dynamic OG & AI Copywriting Lifecycle
+
+```mermaid
+sequenceDiagram
+    actor Visitor
+    actor Owner
+    participant Server as Express / Vercel API
+    participant Supa as Supabase (Postgres + RLS)
+    participant Gemini as Google Gemini API
+
+    Visitor->>Server: GET /:username (Browser or Crawler)
+    Server->>Supa: SELECT profile + active links count
+    Server-->>Visitor: HTML with injected OG/Twitter meta + /api/og URL
+    Visitor->>Supa: RPC increment_view_count(p_profile_id)
+    Visitor->>Supa: Click link → RPC increment_link_click(p_link_id)
+    Note over Supa: SECURITY DEFINER updates counters & inserts link_clicks row
+
+    Owner->>Server: POST /api/generate-description (title, url)
+    Server->>Server: Scrape target URL Open Graph & meta tags
+    alt GEMINI_API_KEY configured
+        Server->>Gemini: Prompt with JSON responseSchema (primary + 3 tones)
+        Gemini-->>Server: Structured copy + suggested icon & category
+    else Missing key or upstream failure
+        Server->>Server: Domain-aware heuristic fallback (GitHub, Kaggle, LinkedIn, etc.)
+    end
+    Server-->>Owner: Return description & tone alternatives
+```
+
+---
+
+## Database Schema and RLS
+
+All database tables, indexes, Row Level Security rules, RPC functions, and storage policies are defined in [`supabase/schema.sql`](./supabase/schema.sql):
+
+| Table / Object | Purpose | Access Policy (RLS / Security) |
+|---|---|---|
+| `public.profiles` | Stores `user_id` (FK → `auth.users`), unique `username`, `display_name`, `bio`, `avatar_url`, JSONB `theme`, and `view_count`. | **Public `SELECT`**, owner-only `INSERT` / `UPDATE` / `DELETE` (`auth.uid() = user_id`). |
+| `public.links` | Stores `profile_id` (FK → `profiles`), `title`, `url`, `icon`, `category`, `description`, `position`, `is_active`, `is_featured`, `start_date`, `end_date`, `click_count`, and `last_clicked_at`. | **Public `SELECT`** restricted strictly to `is_active = true` within `[start_date, end_date]`; owners see and manage all links. |
+| `public.social_icons` | Stores ordered social platform icons linked to each `profile_id`. | **Public `SELECT`**, owner-only `INSERT` / `UPDATE` / `DELETE`. |
+| `public.link_clicks` | Append-only event log (`link_id`, `profile_id`, `clicked_at`, `user_agent`, `referrer`) powering time-series charts and CSV exports. | **Owner-only `SELECT`**; anonymous writes flow exclusively through the `SECURITY DEFINER` RPC below. |
+| `increment_view_count(UUID)` | Safely increments `profiles.view_count` for anonymous profile visits. | `SECURITY DEFINER` PL/pgSQL function — avoids granting public `UPDATE` rights on `profiles`. |
+| `increment_link_click(UUID)` | Increments `links.click_count`, updates `last_clicked_at`, and appends a row to `link_clicks`. | `SECURITY DEFINER` PL/pgSQL function — keeps click telemetry atomic and tamper-resistant. |
+| `storage.buckets ('avatars')` | Public bucket for uploaded profile avatars. | Public `SELECT` on `avatars`; authenticated users can `INSERT`. |
 
 ---
 
 ## Tech Stack
 
-| Category | Technology |
-|---|---|
-| **Framework** | [React 19](https://react.dev/) with [React Router](https://reactrouter.com/) |
-| **Language** | TypeScript |
-| **Build Tool** | [Vite 6](https://vitejs.dev/) |
-| **Styling** | [Tailwind CSS 4](https://tailwindcss.com/) (via `@tailwindcss/vite`) |
-| **Animation** | [Motion](https://motion.dev/) (`motion/react`) |
-| **Backend and Database** | [Supabase](https://supabase.com/) (Postgres, Auth, Row Level Security, Storage) |
-| **AI Copywriting and Discovery** | [Gemini API](https://ai.google.dev/) (`@google/genai`), including Google Search grounding for the Discover tab |
-| **Open Graph Image Generation** | [Satori](https://github.com/vercel/satori) with an SVG fallback |
-| **Charts** | [Recharts](https://recharts.org/) |
-| **QR Codes** | [`qrcode`](https://www.npmjs.com/package/qrcode) |
-| **CSV Export** | Custom RFC-4180 compliant generator with UTF-8 BOM for Excel/Sheets compatibility |
-| **Meta Tags (client-side)** | [`react-helmet-async`](https://www.npmjs.com/package/react-helmet-async) |
-| **Server** | Express, handling API routes, server-side meta tag injection, and the Satori OG image endpoint |
-| **Hosting** | [Vercel](https://vercel.com/) |
-| **Development Environment** | [Google AI Studio](https://ai.studio) (Build mode, powered by Gemini) |
+| Category | Technology | Version | Purpose |
+|---|---|---|---|
+| **UI & Routing** | [React](https://react.dev/) / [React Router](https://reactrouter.com/) | `^19.0.1` / `^7.18.3` | Component architecture and client-side routing (`/`, `/admin`, `/admin/login`, `/:username`) |
+| **Language** | [TypeScript](https://www.typescriptlang.org/) | `~5.8.2` | End-to-end static typing across frontend, server, and serverless functions |
+| **Styling & Motion** | [Tailwind CSS](https://tailwindcss.com/) / [Motion](https://motion.dev/) | `^4.1.14` / `^12.23.24` | Responsive dark UI, themeable link surfaces, and smooth transitions |
+| **Backend & Database** | [Supabase](https://supabase.com/) (`@supabase/supabase-js`) | `^2.116.0` | Postgres, Auth, Row Level Security, RPC analytics, and Avatar Storage |
+| **AI Copy & Search** | [`@google/genai`](https://www.npmjs.com/package/@google/genai) | `^2.4.0` | Gemini structured JSON descriptions and Google Search grounded Discover tab |
+| **OG Image Rendering** | [Satori](https://github.com/vercel/satori) / `@resvg/resvg-js` | `^0.33.4` / `^2.6.2` | Dynamic `1200×630` Open Graph image generation with SVG fallback |
+| **Charts & QR Codes** | [Recharts](https://recharts.org/) / [`qrcode`](https://www.npmjs.com/package/qrcode) | `^3.10.1` / `^1.5.4` | Responsive click analytics charts and downloadable QR standees |
+| **Meta Tags & Export** | `react-helmet-async` / `html2canvas` | `^3.0.0` / `^1.4.1` | Client-side meta tags, visual previews, and custom RFC-4180 CSV export |
+| **Server & Bundling** | [Express](https://expressjs.com/) / [Vite](https://vite.dev/) / `esbuild` | `^4.21.2` / `^6.2.3` / `^0.25.0` | Local dev server, API routes, SSR meta injection, and production builds |
+| **Hosting** | [Vercel](https://vercel.com/) | — | Static SPA delivery plus serverless `/api/og` and `/api/generate-description` |
+
+---
+
+## Project Structure
+
+```text
+linknest-link-in-bio/
+├── api/
+│   ├── og.ts                        # Vercel serverless SVG Open Graph image generator
+│   └── generate-description.ts      # Vercel serverless AI description + heuristic fallback
+├── supabase/
+│   └── schema.sql                   # Tables, indexes, RLS policies, RPC functions & storage bucket
+├── public/
+│   ├── avatar-silvio.png            # Default profile avatar asset
+│   └── icon.svg                     # App favicon/icon
+├── src/
+│   ├── components/
+│   │   ├── landing/
+│   │   │   └── LandingPage.tsx      # Marketing landing page for logged-out visitors at "/"
+│   │   ├── auth/
+│   │   │   ├── AdminLoginPage.tsx   # Login, sign-up, password reset & guest demo button
+│   │   │   └── AdminAuthModal.tsx   # Inline authentication modal variant
+│   │   ├── common/                  # Logo, MetaTags, ShareProfileModal, SupabaseStatusModal
+│   │   ├── public/
+│   │   │   ├── PublicProfilePage.tsx# Themeable public bio page with Links/Discover tabs
+│   │   │   ├── DiscoverTab.tsx      # Google Search grounded trending content feed
+│   │   │   ├── PasswordGate.tsx     # Gate screen for password-protected profiles
+│   │   │   ├── LinkButton.tsx       # Link card with click-tracking trigger
+│   │   │   ├── SocialIconRow.tsx    # Social platform icon row
+│   │   │   └── PublicQrCard.tsx     # Public downloadable QR code card
+│   │   └── dashboard/
+│   │       ├── AdminDashboard.tsx   # Dashboard shell, "Your Public Page" bar & tab navigation
+│   │       ├── ManageLinksTab.tsx   # Link CRUD, drag-and-drop reorder & broken-link checker
+│   │       ├── AddEditLinkModal.tsx # Add/edit modal with AI description generator
+│   │       ├── ProfileThemeTab.tsx  # Theme, Discover toggle & password protection settings
+│   │       ├── AnalyticsTab.tsx     # KPI cards, chart wrapper & dual CSV export buttons
+│   │       ├── ClickAnalyticsChart.tsx # Recharts per-link click chart
+│   │       ├── PhonePreview.tsx     # Live phone-sized public profile preview
+│   │       ├── QrCodeTab.tsx        # QR code generator & printable standee tab
+│   │       └── SetupWizardModal.tsx # First-time onboarding wizard
+│   ├── routes/
+│   │   ├── PublicProfileRoute.tsx   # Route wrapper for "/:username"
+│   │   └── AdminDashboardRoute.tsx  # Route wrapper for "/admin"
+│   ├── lib/
+│   │   ├── supabase.ts              # Supabase client + in-browser local simulator fallback
+│   │   ├── gemini.ts                # Client helper calling /api/generate-description
+│   │   ├── csvExport.ts             # RFC-4180 CSV exporter with UTF-8 BOM
+│   │   └── linkMetadata.ts / profileFetcher.ts / urlValidator.ts / og.ts / domainIcons.ts
+│   ├── types/index.ts               # Shared TypeScript interfaces
+│   └── App.tsx                      # Route definitions & Supabase Auth synchronization
+├── server.ts                        # Express server: SSR meta injection, Satori OG, Discover & AI APIs
+├── vercel.json                      # Vercel rewrites mapping /api/* and SPA fallback
+├── package.json                     # Dependencies and npm scripts
+├── tsconfig.json                    # TypeScript configuration
+└── vite.config.ts                   # Vite build configuration
+```
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or later recommended)
-- npm (or an equivalent package manager, the project also ships a `bun.lock`, so [Bun](https://bun.sh/) works too)
-- A [Supabase](https://supabase.com/) project (optional for exploring the UI, required for real persistent data)
-- A [Gemini API key](https://ai.google.dev/) (optional, unlocks AI-generated link descriptions and the live Discover tab, both gracefully fall back without one)
 
-### Installation and Local Development
+* **[Node.js](https://nodejs.org/)** v18 or newer (`npm` included; `bun install` also works via `bun.lock`).
+* **Supabase Project *(optional)*:** Required for real multi-user persistence and authentication. Without it, LinkNest runs cleanly against its built-in in-browser simulator seeded with `@silvio` and `@demo`.
+* **Gemini API Key *(optional)*:** Unlocks live AI-generated link descriptions and the Discover tab's Google Search grounding; both degrade gracefully to tailored fallbacks when omitted.
+
+### Installation & Local Development
 
 ```bash
 # 1. Clone the repository
@@ -97,104 +301,30 @@ cd linknest-link-in-bio
 # 2. Install dependencies
 npm install
 
-# 3. Set up environment variables (see below), then run the app locally
+# 3. Create .env.local with your keys (optional for UI exploration)
+
+# 4. Start the Express + Vite development server
 npm run dev
 ```
 
-The app will be available at `http://localhost:3000` by default.
-
-### Setting Up Supabase
-Run the SQL in `supabase/schema.sql` in your Supabase project's SQL Editor. This creates the `profiles`, `links`, `social_icons`, and `link_clicks` tables, enables Row Level Security with policies matching the access rules described above, sets up the `increment_view_count` and `increment_link_click` functions for safe anonymous counter updates, and provisions a public `avatars` storage bucket for profile picture uploads.
+Open **http://localhost:3000** in your browser. To configure a real Supabase backend, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql) into your Supabase project's **SQL Editor** and run it once.
 
 ### Available Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Starts the Express and Vite development server with hot module reloading |
-| `npm run build` | Builds the client bundle with Vite and bundles the Express server into `dist/server.cjs` |
-| `npm run start` | Runs the production server from the built `dist/` output |
-| `npm run preview` | Serves the production client build locally for a final check |
-| `npm run lint` | Runs a TypeScript type-check (`tsc --noEmit`) without emitting output |
-| `npm run clean` | Removes the `dist/` build output |
-
-### Deployment
-The live demo is deployed on **Vercel**. Unlike the fully static WishBox and ForeverCard projects, LinkNest needs its Express server running (for the API routes, the server-side meta tag injection, and the Satori OG image endpoint), so `vercel.json` routes `/api/*` requests to the serverless functions and everything else to the client bundle.
-
----
-
-## Project Structure
-
-```
-linknest-link-in-bio/
-├── api/
-│   ├── og.ts                        # Vercel serverless entry for the dynamic OG image endpoint
-│   └── generate-description.ts      # Vercel serverless entry for the AI link description generator
-├── server.ts                        # Express server, meta tag injection, OG image, Discover, and AI endpoints
-├── supabase/
-│   └── schema.sql                   # Tables, RLS policies, RPC functions, and storage bucket setup
-├── src/
-│   ├── components/
-│   │   ├── landing/
-│   │   │   └── LandingPage.tsx      # Marketing landing page for logged-out visitors at "/"
-│   │   ├── auth/
-│   │   │   ├── AdminLoginPage.tsx   # Login, sign-up, forgot password, and demo account access
-│   │   │   └── AdminAuthModal.tsx   # Inline auth modal variant
-│   │   ├── public/
-│   │   │   ├── PublicProfilePage.tsx# The rendered public profile page
-│   │   │   ├── DiscoverTab.tsx      # Google Search powered trending content tab
-│   │   │   ├── PasswordGate.tsx     # Password-protection gate screen
-│   │   │   ├── LinkButton.tsx       # Individual link button, tracks clicks
-│   │   │   ├── SocialIconRow.tsx    # Social platform icon row
-│   │   │   └── PublicQrCard.tsx     # Public-facing QR code card
-│   │   └── dashboard/
-│   │       ├── AdminDashboard.tsx   # Dashboard shell, "Your Public Page" panel, tab switching
-│   │       ├── ManageLinksTab.tsx   # Link CRUD, drag-and-drop reorder, broken-link check
-│   │       ├── AddEditLinkModal.tsx # Add/edit link form, AI description generator entry point
-│   │       ├── ProfileThemeTab.tsx  # Appearance and Discover/password toggle settings
-│   │       ├── AnalyticsTab.tsx     # Analytics summary and CSV export
-│   │       ├── ClickAnalyticsChart.tsx # Recharts-based per-link click chart
-│   │       ├── QrCodeTab.tsx / QrCodeGenerator.tsx / QrCodeModal.tsx # QR code generation
-│   │       ├── PhonePreview.tsx     # Live phone-sized preview of the public page
-│   │       └── SetupWizardModal.tsx # First-time onboarding wizard
-│   ├── routes/
-│   │   ├── PublicProfileRoute.tsx   # Route wrapper for "/:username"
-│   │   └── AdminDashboardRoute.tsx  # Route wrapper for "/admin"
-│   ├── lib/
-│   │   ├── supabase.ts              # Supabase client, plus an in-browser local simulator fallback
-│   │   ├── gemini.ts                # Client-side helper calling the AI description endpoint
-│   │   ├── linkMetadata.ts / profileFetcher.ts / urlValidator.ts / og.ts / csvExport.ts / domainIcons.ts
-│   │   └── constants.ts
-│   ├── types/index.ts               # Shared TypeScript types
-│   └── App.tsx                      # Route definitions and top-level auth state
-├── index.html
-├── vite.config.ts
-├── tsconfig.json
-├── vercel.json
-├── package.json
-└── metadata.json
-```
-
----
-
-## How It Works
-
-### Routing and Authentication State
-`App.tsx` tracks a single `currentUser` state, synchronized with Supabase Auth through `getSession()` on load and an `onAuthStateChange` listener afterward. The root route (`/`) shows the `LandingPage` for a logged-out visitor and redirects to `/admin` for an authenticated one, `/admin` does the reverse, redirecting to `/admin/login` when there is no session. Successful login (including the demo account, which authenticates against a real seeded Supabase user) calls the auth state setter directly rather than waiting on the listener alone, which is what allows the demo login and any locally-simulated session to reliably land on the dashboard.
-
-### Link CRUD Safety
-Every add, edit, delete, and reorder operation in `ManageLinksTab.tsx` identifies its target exclusively by the link's database `id`. Deleting shows an inline "Are you sure you want to delete this link?" confirmation before calling Supabase, updates the local list by filtering out only the matching `id` (`prev.filter(l => l.id !== linkId)`), and on any Supabase error, surfaces a toast and triggers a re-fetch of the authoritative link list rather than leaving the UI in a state that could diverge from the database.
-
-### Server-Side Meta Tags and the Discover Tab
-`server.ts` intercepts requests to `/:username`, fetches that profile directly from Supabase, and rewrites the response HTML's `<title>`, description, and Open Graph and Twitter Card meta tags before sending it, so link-preview crawlers (which do not execute JavaScript) see accurate, per-profile content. The same server also exposes `/api/discover`, which extracts a handful of sanitized keywords from the profile's bio (stripping URLs, emails, emoji, and known prompt-injection trigger words), asks Gemini's Google Search grounding tool for trending resources related to those keywords, caches the result for 12 hours per profile, coalesces concurrent requests for the same profile into a single search, and falls back to a small curated list of resources if the live search returns nothing or the profile owner has no Gemini key configured.
-
-### AI Link Descriptions
-When generating a description for a link, the client calls `/api/generate-description`, which first scrapes the destination URL's own Open Graph and meta tags, then (if a `GEMINI_API_KEY` is configured) asks Gemini for a description under 100 characters plus three alternative tones, returned as structured JSON via a defined response schema. If no key is set, the call fails, or the response is malformed, a domain-aware heuristic generator produces tailored fallback copy for common platforms (GitHub, LinkedIn, Kaggle, X, Instagram, Medium, YouTube) so the feature never surfaces a hard error to the user.
+| `npm run dev` | Starts `server.ts` via `tsx` with Vite HMR middleware on port `3000`. |
+| `npm run build` | Builds the Vite frontend and bundles `server.ts` into `dist/server.cjs` via `esbuild`. |
+| `npm run start` | Launches the production Express server (`node dist/server.cjs`). |
+| `npm run preview` | Previews the static client build locally via Vite. |
+| `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`). |
+| `npm run clean` | Deletes `dist` and `server.js` build artifacts. |
 
 ---
 
 ## Environment Variables
 
-Create a `.env.local` file (not committed to the repository) in the project root with the following.
+Create a `.env.local` file (git-ignored) at the project root for local development, or configure the same keys under **Settings → Environment Variables** on Vercel:
 
 ```bash
 VITE_SUPABASE_URL="your-supabase-project-url"
@@ -203,23 +333,23 @@ GEMINI_API_KEY="your-gemini-api-key"
 APP_URL="https://your-deployed-domain.com"
 ```
 
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` connect the app to a real Supabase project, without them, the app runs against the in-browser local simulator instead of a real database. `GEMINI_API_KEY` is read server-side only (never exposed to the client) and unlocks live AI-generated link descriptions and the Discover tab's Google Search grounding, both degrade gracefully without it. `APP_URL` tells the server what origin to use when building absolute URLs for Open Graph images and canonical links, if omitted, it is inferred from the incoming request's headers instead.
-
-When deploying (for example on Vercel), set these same variables through the hosting provider's environment variable settings rather than relying on a local `.env.local` file, which has no effect on a deployed build.
+* **`VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`:** Connect the client (and `server.ts` metadata lookup) to Supabase. When omitted, `src/lib/supabase.ts` falls back automatically to the in-browser local simulator.
+* **`GEMINI_API_KEY`:** Read strictly server-side (never bundled into client JS). Enables live AI copywriting on `/api/generate-description` and Google Search grounding on `/api/discover`.
+* **`APP_URL`:** Optional origin used to build canonical links and absolute `og:image` URLs. When omitted, `server.ts` derives the origin dynamically from `x-forwarded-proto` / `x-forwarded-host` headers.
 
 ---
 
-## Project Background and Vibe Coding Process
+## Deployment Notes
 
-LinkNest is part of a broader personal portfolio series demonstrating applied "vibe coding," the practice of using AI-assisted, prompt-driven development tools to design and ship complete, polished products outside of my primary technical focus areas (Data Science, NLP, and GenAI/LLM agent engineering). Unlike the other projects in this series, LinkNest genuinely required a real backend from the start, since a link-in-bio platform needs persistent, per-owner data and authenticated write access rather than static, hardcoded content, which is why Supabase was chosen as the foundation.
-
-The project was designed around a written Product Requirements Document covering the public profile page, the admin dashboard, the Supabase schema, and the Row Level Security rules governing who can read and write which data. That document was then handed to Gemini inside Google AI Studio's Build mode, which generated the working application directly from the specification. From there, the app went through iterative rounds of refinement, improving the reliability of link management, the accuracy of social media link previews, the authentication flow, and the responsiveness of the dashboard across different screen sizes, alongside the addition of the Google Search powered Discover tab described above.
+The live demo runs on **Vercel** (`vercel.json` rewrites `/api/(.*)` to `/api/$1` and all non-asset routes to `/index.html`):
+* `/api/generate-description` and `/api/og` map directly to [`api/generate-description.ts`](./api/generate-description.ts) and [`api/og.ts`](./api/og.ts).
+* When self-hosting with `npm run build && npm run start`, Express (`server.ts`) additionally handles server-side HTML meta-tag injection for `/:username`, Satori-based OG rendering, and the `/api/discover` endpoint (with 12-hour per-profile caching and request coalescing).
 
 ---
 
 ## License
 
-This project is available for personal reference and learning purposes. Feel free to fork it and adapt it for your own use.
+This project is available for personal reference and learning purposes. Feel free to fork it and adapt it for your own link-in-bio setup.
 
 ---
 
